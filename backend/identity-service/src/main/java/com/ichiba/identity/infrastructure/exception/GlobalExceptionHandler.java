@@ -29,6 +29,7 @@ public class GlobalExceptionHandler {
         });
         Map<String, Object> body = Map.of(
             "status", 400, "error", "Validation Failed",
+            "message", "Validation Failed",
             "fieldErrors", errors, "timestamp", LocalDateTime.now().toString()
         );
         return ResponseEntity.badRequest().body(body);

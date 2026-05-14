@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Navbar, Footer } from "@/components/shared";
@@ -49,10 +49,14 @@ export default function CheckoutPage() {
     }
   };
 
-  if (items.length === 0) {
-    router.push("/cart");
-    return null;
-  }
+  // Redirect if cart is empty
+  useEffect(() => {
+    if (items.length === 0) {
+      router.push("/cart");
+    }
+  }, [items.length, router]);
+
+  if (items.length === 0) return null;
 
   return (
     <>

@@ -19,13 +19,14 @@
     <description>A production-grade Microservices E-commerce Platform</description>
 
     <modules>
-        <module>eureka-server</module>
-        <module>config-server</module>
-        <module>api-gateway</module>
-        <module>product-service</module>
-        <module>order-service</module>
-        <module>payment-service</module>
-        <module>notification-service</module>
+        <module>backend/eureka-server</module>
+        <module>backend/config-server</module>
+        <module>backend/api-gateway</module>
+        <module>backend/identity-service</module>
+        <module>backend/product-service</module>
+        <module>backend/order-service</module>
+        <module>backend/payment-service</module>
+        <module>backend/notification-service</module>
     </modules>
 
     <properties>
