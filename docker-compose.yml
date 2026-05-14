@@ -1,0 +1,203 @@
+version: '3.8'
+
+services:
+  # ==================== Infrastructure ====================
+
+  # PostgreSQL Databases (one per service)
+  postgres-product:
+    image: postgres:16-alpine
+    container_name: sc-postgres-product
+    environment:
+      POSTGRES_DB: product_db
+      POSTGRES_USER: scalecommerce
+      POSTGRES_PASSWORD: scalecommerce-secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-product-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d product_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scalecommerce-net
+
+  postgres-order:
+    image: postgres:16-alpine
+    container_name: sc-postgres-order
+    environment:
+      POSTGRES_DB: order_db
+      POSTGRES_USER: scalecommerce
+      POSTGRES_PASSWORD: scalecommerce-secret
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-order-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d order_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scalecommerce-net
+
+  postgres-payment:
+    image: postgres:16-alpine
+    container_name: sc-postgres-payment
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: scalecommerce
+      POSTGRES_PASSWORD: scalecommerce-secret
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-payment-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d payment_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scalecommerce-net
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: sc-postgres-notification
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: scalecommerce
+      POSTGRES_PASSWORD: scalecommerce-secret
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-notification-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scalecommerce-net
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: sc-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scalecommerce-net
+
+  # Zookeeper (required by Kafka)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: sc-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scalecommerce-net
+
+  # Apache Kafka
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: sc-kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks:
+      - scalecommerce-net
+
+  # ==================== Observability ====================
+
+  # Zipkin (Distributed Tracing)
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: sc-zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - scalecommerce-net
+
+  # Prometheus (Metrics)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sc-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    networks:
+      - scalecommerce-net
+
+  # Grafana (Dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sc-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - scalecommerce-net
+
+  # MailHog (Email Testing)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: sc-mailhog
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - scalecommerce-net
+
+volumes:
+  postgres-product-data:
+  postgres-order-data:
+  postgres-payment-data:
+  postgres-notification-data:
+  grafana-data:
+
+networks:
+  scalecommerce-net:
+    driver: bridge
