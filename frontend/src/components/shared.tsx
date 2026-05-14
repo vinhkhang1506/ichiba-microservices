@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useCartStore } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
 import type { Product } from "@/types";
@@ -105,7 +104,16 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
+          onError={(e) => {
+            const target = e.currentTarget;
+            target.style.display = "none";
+            const fallback = target.parentElement?.querySelector(".img-fallback") as HTMLElement;
+            if (fallback) fallback.style.display = "flex";
+          }}
         />
+        <div className="img-fallback hidden w-full h-full items-center justify-center bg-gradient-to-br from-indigo-100 to-purple-100 absolute inset-0">
+          <span className="text-4xl">📦</span>
+        </div>
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {product.featured && (
