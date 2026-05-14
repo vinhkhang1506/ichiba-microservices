@@ -158,7 +158,7 @@ export default function CheckoutPage() {
                 {items.map((item) => (
                   <div key={item.product.id} className="flex gap-3">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-50 shrink-0">
-                      <img src={item.product.thumbnailUrl || ""} alt={item.product.name} className="w-full h-full object-cover" />
+                      <img src={item.product.thumbnailUrl || item.product.images?.[0] || ""} alt={item.product.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.style.display="none";}} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 truncate">{item.product.name}</p>

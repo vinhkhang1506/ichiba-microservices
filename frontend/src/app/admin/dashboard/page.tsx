@@ -182,7 +182,7 @@ export default function AdminDashboard() {
                 <div key={p.id} className="flex items-center gap-3">
                   <span className="text-xs font-bold text-gray-300 w-4">{i + 1}</span>
                   <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-50 shrink-0">
-                    <img src={p.thumbnailUrl || ""} alt={p.name} className="w-full h-full object-cover" />
+                    <img src={p.thumbnailUrl || p.images?.[0] || ""} alt={p.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.style.display="none";}} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{p.name}</p>

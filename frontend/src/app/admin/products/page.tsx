@@ -104,7 +104,7 @@ export default function AdminProductsPage() {
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-50 shrink-0">
-                          <img src={p.thumbnailUrl || ""} alt={p.name} className="w-full h-full object-cover" />
+                          <img src={p.thumbnailUrl || p.images?.[0] || ""} alt={p.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.style.display="none";}} />
                         </div>
                         <div>
                           <p className="text-sm font-medium text-gray-900">{p.name}</p>

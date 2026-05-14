@@ -53,11 +53,17 @@ export default function CartPage() {
                   className={`card p-4 sm:p-5 flex gap-4 animate-fade-in-up delay-${Math.min(i + 1, 8)} group`}>
                   {/* Image */}
                   <Link href={`/products/${item.product.id}`} className="shrink-0">
-                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-gray-50">
+                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
                       <img
                         src={item.product.thumbnailUrl || item.product.images?.[0] || ""}
                         alt={item.product.name}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                          const p = e.currentTarget.parentElement;
+                          if (p) p.innerHTML = `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#eef2ff,#f3e8ff);font-size:24px">📦</div>`;
+                        }}
                       />
                     </div>
                   </Link>

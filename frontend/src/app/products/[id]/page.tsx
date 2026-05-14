@@ -68,7 +68,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               <img
                 src={product.images?.[0] || product.thumbnailUrl || ""}
                 alt={product.name}
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
+                onError={(e) => { e.currentTarget.src = ""; e.currentTarget.style.display="none"; if(e.currentTarget.parentElement) e.currentTarget.parentElement.style.background="linear-gradient(135deg,#eef2ff,#f3e8ff)"; }}
               />
             </div>
           </div>

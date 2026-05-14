@@ -173,7 +173,7 @@ export default function HomePage() {
                     zIndex: 3 - i,
                   }}>
                   <div className="w-44 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 overflow-hidden group-hover:bg-white/20 transition-all group-hover:scale-105 shadow-2xl">
-                    <img src={p.thumbnailUrl || ""} alt={p.name} className="w-full aspect-square object-cover" />
+                    <img src={p.thumbnailUrl || p.images?.[0] || ""} alt={p.name} referrerPolicy="no-referrer" className="w-full aspect-square object-cover" onError={(e)=>{e.currentTarget.style.display="none";}} />
                     <div className="p-3">
                       <p className="text-xs font-medium text-white/80 truncate">{p.name}</p>
                       <p className="text-sm font-bold text-white mt-0.5">${p.price}</p>
@@ -211,7 +211,7 @@ export default function HomePage() {
             <RevealSection key={cat.name} delay={i * 0.08}>
               <Link href={`/products?category=${cat.name}`}
                 className="group relative overflow-hidden rounded-2xl aspect-[3/4]">
-                <img src={cat.image} alt={cat.name}
+                <img src={cat.image} alt={cat.name} referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent group-hover:from-black/80 transition-all" />
                 <div className="absolute bottom-0 left-0 right-0 p-4">
