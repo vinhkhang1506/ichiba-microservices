@@ -1,127 +1,84 @@
 version: '3.8'
 
 services:
-  # ==================== Infrastructure ====================
+  # ==================== Databases (1 per service) ====================
+  postgres-identity:
+    image: postgres:16-alpine
+    container_name: ichiba-pg-identity
+    environment:
+      POSTGRES_DB: identity_db
+      POSTGRES_USER: ichiba
+      POSTGRES_PASSWORD: ichiba-secret
+    ports: ["5432:5432"]
+    volumes: [pg-identity:/var/lib/postgresql/data]
+    networks: [ichiba-net]
 
-  # PostgreSQL Databases (one per service)
   postgres-product:
     image: postgres:16-alpine
-    container_name: sc-postgres-product
+    container_name: ichiba-pg-product
     environment:
       POSTGRES_DB: product_db
-      POSTGRES_USER: scalecommerce
-      POSTGRES_PASSWORD: scalecommerce-secret
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres-product-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d product_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - scalecommerce-net
+      POSTGRES_USER: ichiba
+      POSTGRES_PASSWORD: ichiba-secret
+    ports: ["5433:5432"]
+    volumes: [pg-product:/var/lib/postgresql/data]
+    networks: [ichiba-net]
 
   postgres-order:
     image: postgres:16-alpine
-    container_name: sc-postgres-order
+    container_name: ichiba-pg-order
     environment:
       POSTGRES_DB: order_db
-      POSTGRES_USER: scalecommerce
-      POSTGRES_PASSWORD: scalecommerce-secret
-    ports:
-      - "5433:5432"
-    volumes:
-      - postgres-order-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d order_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - scalecommerce-net
+      POSTGRES_USER: ichiba
+      POSTGRES_PASSWORD: ichiba-secret
+    ports: ["5434:5432"]
+    volumes: [pg-order:/var/lib/postgresql/data]
+    networks: [ichiba-net]
 
   postgres-payment:
     image: postgres:16-alpine
-    container_name: sc-postgres-payment
+    container_name: ichiba-pg-payment
     environment:
       POSTGRES_DB: payment_db
-      POSTGRES_USER: scalecommerce
-      POSTGRES_PASSWORD: scalecommerce-secret
-    ports:
-      - "5434:5432"
-    volumes:
-      - postgres-payment-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d payment_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - scalecommerce-net
+      POSTGRES_USER: ichiba
+      POSTGRES_PASSWORD: ichiba-secret
+    ports: ["5435:5432"]
+    volumes: [pg-payment:/var/lib/postgresql/data]
+    networks: [ichiba-net]
 
   postgres-notification:
     image: postgres:16-alpine
-    container_name: sc-postgres-notification
+    container_name: ichiba-pg-notification
     environment:
       POSTGRES_DB: notification_db
-      POSTGRES_USER: scalecommerce
-      POSTGRES_PASSWORD: scalecommerce-secret
-    ports:
-      - "5435:5432"
-    volumes:
-      - postgres-notification-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U scalecommerce -d notification_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - scalecommerce-net
+      POSTGRES_USER: ichiba
+      POSTGRES_PASSWORD: ichiba-secret
+    ports: ["5436:5432"]
+    volumes: [pg-notification:/var/lib/postgresql/data]
+    networks: [ichiba-net]
 
-  # Redis Cache
+  # ==================== Redis ====================
   redis:
     image: redis:7-alpine
-    container_name: sc-redis
-    ports:
-      - "6379:6379"
+    container_name: ichiba-redis
+    ports: ["6379:6379"]
     command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - scalecommerce-net
+    networks: [ichiba-net]
 
-  # Zookeeper (required by Kafka)
+  # ==================== Kafka ====================
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.0
-    container_name: sc-zookeeper
+    container_name: ichiba-zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
-    healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "2181"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - scalecommerce-net
+    ports: ["2181:2181"]
+    networks: [ichiba-net]
 
-  # Apache Kafka
   kafka:
     image: confluentinc/cp-kafka:7.6.0
-    container_name: sc-kafka
-    depends_on:
-      zookeeper:
-        condition: service_healthy
-    ports:
-      - "9092:9092"
-      - "29092:29092"
+    container_name: ichiba-kafka
+    depends_on: [zookeeper]
+    ports: ["9092:9092"]
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
@@ -129,75 +86,47 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-    healthcheck:
-      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
-    networks:
-      - scalecommerce-net
+    networks: [ichiba-net]
 
   # ==================== Observability ====================
-
-  # Zipkin (Distributed Tracing)
   zipkin:
     image: openzipkin/zipkin:latest
-    container_name: sc-zipkin
-    ports:
-      - "9411:9411"
-    networks:
-      - scalecommerce-net
+    container_name: ichiba-zipkin
+    ports: ["9411:9411"]
+    networks: [ichiba-net]
 
-  # Prometheus (Metrics)
   prometheus:
     image: prom/prometheus:latest
-    container_name: sc-prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
-      - '--web.console.templates=/usr/share/prometheus/consoles'
-    networks:
-      - scalecommerce-net
+    container_name: ichiba-prometheus
+    ports: ["9090:9090"]
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml"]
+    networks: [ichiba-net]
 
-  # Grafana (Dashboards)
   grafana:
     image: grafana/grafana:latest
-    container_name: sc-grafana
-    ports:
-      - "3000:3000"
+    container_name: ichiba-grafana
+    ports: ["3001:3000"]
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
-    volumes:
-      - grafana-data:/var/lib/grafana
-    depends_on:
-      - prometheus
-    networks:
-      - scalecommerce-net
+    networks: [ichiba-net]
 
-  # MailHog (Email Testing)
+  # ==================== Email Testing ====================
   mailhog:
     image: mailhog/mailhog:latest
-    container_name: sc-mailhog
+    container_name: ichiba-mailhog
     ports:
-      - "1025:1025"  # SMTP
-      - "8025:8025"  # Web UI
-    networks:
-      - scalecommerce-net
+      - "1025:1025"
+      - "8025:8025"
+    networks: [ichiba-net]
 
 volumes:
-  postgres-product-data:
-  postgres-order-data:
-  postgres-payment-data:
-  postgres-notification-data:
-  grafana-data:
+  pg-identity:
+  pg-product:
+  pg-order:
+  pg-payment:
+  pg-notification:
 
 networks:
-  scalecommerce-net:
+  ichiba-net:
     driver: bridge

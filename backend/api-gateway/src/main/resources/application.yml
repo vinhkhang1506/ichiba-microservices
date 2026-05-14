@@ -1,0 +1,84 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # Identity Service — Auth endpoints
+        - id: identity-service
+          uri: lb://identity-service
+          predicates:
+            - Path=/api/identity/**
+          filters:
+            - CircuitBreaker=name=identityCB,fallbackUri=forward:/fallback/identity
+
+        # Product Service
+        - id: product-service
+          uri: lb://product-service
+          predicates:
+            - Path=/api/products/**
+          filters:
+            - CircuitBreaker=name=productCB,fallbackUri=forward:/fallback/products
+
+        # Order Service
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - CircuitBreaker=name=orderCB,fallbackUri=forward:/fallback/orders
+
+        # Payment Service
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - CircuitBreaker=name=paymentCB,fallbackUri=forward:/fallback/payments
+
+        # Swagger aggregation
+        - id: identity-service-docs
+          uri: lb://identity-service
+          predicates:
+            - Path=/identity-service/v3/api-docs
+          filters:
+            - RewritePath=/identity-service/(?<path>.*), /${path}
+
+        - id: product-service-docs
+          uri: lb://product-service
+          predicates:
+            - Path=/product-service/v3/api-docs
+          filters:
+            - RewritePath=/product-service/(?<path>.*), /${path}
+
+        - id: order-service-docs
+          uri: lb://order-service
+          predicates:
+            - Path=/order-service/v3/api-docs
+          filters:
+            - RewritePath=/order-service/(?<path>.*), /${path}
+
+jwt:
+  secret: aWNoaWJhLW1pY3Jvc2VydmljZXMtand0LXNlY3JldC1rZXktMjAyNC1wcm9kdWN0aW9uLXJlYWR5
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,gateway
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.ichiba.gateway: DEBUG
